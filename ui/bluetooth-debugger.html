@@ -1,0 +1,1107 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>蓝牙设备调试器 - BLE Debug Studio</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --color-bg-primary: #0a0e27;
+            --color-bg-secondary: #141829;
+            --color-bg-tertiary: #1a1f3a;
+            --color-accent-primary: #00d9ff;
+            --color-accent-secondary: #0099ff;
+            --color-accent-danger: #ff4757;
+            --color-accent-success: #2ed573;
+            --color-accent-warning: #ffa502;
+            --color-text-primary: #ffffff;
+            --color-text-secondary: #a0aec0;
+            --color-text-tertiary: #718096;
+            --border-color: #2d3748;
+            --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.3);
+            --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.4);
+            --shadow-glow: 0 0 20px rgba(0, 217, 255, 0.15);
+        }
+
+        body {
+            font-family: 'IBM Plex Mono', 'Courier New', monospace;
+            background: linear-gradient(135deg, var(--color-bg-primary) 0%, #0f1a35 100%);
+            color: var(--color-text-primary);
+            overflow: hidden;
+            height: 100vh;
+        }
+
+        .container {
+            display: grid;
+            grid-template-columns: 350px 1fr 320px;
+            gap: 16px;
+            height: 100vh;
+            padding: 16px;
+            background: url('data:image/svg+xml,<svg width="100" height="100" xmlns="http://www.w3.org/2000/svg"><defs><pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M 20 0 L 0 0 0 20" fill="none" stroke="rgba(0,217,255,0.03)" stroke-width="0.5"/></pattern></defs><rect width="100" height="100" fill="rgba(15,26,53,1)"/><rect width="100" height="100" fill="url(%23grid)"/></svg>');
+        }
+
+        /* ========== HEADER ========== */
+        .header {
+            grid-column: 1 / -1;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 16px 20px;
+            background: rgba(20, 24, 41, 0.6);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            backdrop-filter: blur(10px);
+            margin-bottom: 8px;
+        }
+
+        .header-title {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 18px;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+        }
+
+        .header-icon {
+            width: 32px;
+            height: 32px;
+            background: linear-gradient(135deg, var(--color-accent-primary), var(--color-accent-secondary));
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            box-shadow: 0 0 12px rgba(0, 217, 255, 0.3);
+        }
+
+        .header-controls {
+            display: flex;
+            gap: 12px;
+        }
+
+        .btn {
+            padding: 8px 16px;
+            border: 1px solid var(--border-color);
+            background: rgba(26, 31, 58, 0.8);
+            color: var(--color-text-primary);
+            border-radius: 6px;
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 12px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+        }
+
+        .btn:hover {
+            border-color: var(--color-accent-primary);
+            background: rgba(0, 217, 255, 0.08);
+            box-shadow: 0 0 12px rgba(0, 217, 255, 0.2);
+            transform: translateY(-1px);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--color-accent-primary), var(--color-accent-secondary));
+            border: none;
+            color: #000;
+            font-weight: 600;
+        }
+
+        .btn-primary:hover {
+            box-shadow: 0 0 20px rgba(0, 217, 255, 0.4);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        /* ========== SIDEBAR LEFT ========== */
+        .sidebar-left {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            overflow-y: auto;
+        }
+
+        .panel {
+            background: rgba(20, 24, 41, 0.6);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            backdrop-filter: blur(10px);
+            overflow: hidden;
+        }
+
+        .panel-header {
+            padding: 14px 16px;
+            border-bottom: 1px solid var(--border-color);
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--color-accent-primary);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .panel-content {
+            padding: 12px;
+        }
+
+        .device-item {
+            padding: 12px;
+            background: rgba(26, 31, 58, 0.4);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            margin-bottom: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .device-item::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            height: 100%;
+            width: 3px;
+            background: var(--color-accent-primary);
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .device-item:hover {
+            border-color: var(--color-accent-primary);
+            background: rgba(0, 217, 255, 0.05);
+            transform: translateX(4px);
+        }
+
+        .device-item.active {
+            border-color: var(--color-accent-primary);
+            background: rgba(0, 217, 255, 0.1);
+            box-shadow: inset 0 0 12px rgba(0, 217, 255, 0.1);
+        }
+
+        .device-item.active::before {
+            opacity: 1;
+        }
+
+        .device-name {
+            font-size: 12px;
+            font-weight: 600;
+            margin-bottom: 4px;
+            color: var(--color-text-primary);
+        }
+
+        .device-meta {
+            font-size: 11px;
+            color: var(--color-text-tertiary);
+            margin: 2px 0;
+        }
+
+        .device-rssi {
+            display: inline-block;
+            margin-top: 6px;
+            font-size: 10px;
+            padding: 4px 8px;
+            background: rgba(0, 217, 255, 0.1);
+            border-radius: 4px;
+            color: var(--color-accent-primary);
+        }
+
+        .scan-indicator {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            background: var(--color-accent-success);
+            border-radius: 50%;
+            animation: pulse 1.5s ease-in-out infinite;
+            margin-left: 8px;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.5; transform: scale(1.2); }
+        }
+
+        /* ========== MAIN CONTENT ========== */
+        .main-content {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            overflow-y: auto;
+        }
+
+        .main-panel {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 2px;
+            border-bottom: 1px solid var(--border-color);
+            padding: 0 16px;
+        }
+
+        .tab {
+            padding: 12px 16px;
+            font-size: 12px;
+            font-weight: 500;
+            border: none;
+            background: transparent;
+            color: var(--color-text-secondary);
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            font-family: 'IBM Plex Mono', monospace;
+        }
+
+        .tab:hover {
+            color: var(--color-accent-primary);
+        }
+
+        .tab.active {
+            color: var(--color-accent-primary);
+            border-bottom-color: var(--color-accent-primary);
+        }
+
+        .tab-content {
+            display: none;
+            flex: 1;
+            padding: 16px;
+            overflow-y: auto;
+        }
+
+        .tab-content.active {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .content-section {
+            margin-bottom: 16px;
+        }
+
+        .section-title {
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            color: var(--color-accent-secondary);
+            margin-bottom: 10px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .info-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 0;
+            border-bottom: 1px solid rgba(45, 55, 72, 0.4);
+            font-size: 12px;
+        }
+
+        .info-label {
+            color: var(--color-text-secondary);
+            font-weight: 500;
+        }
+
+        .info-value {
+            color: var(--color-accent-primary);
+            font-family: 'IBM Plex Mono', monospace;
+            font-weight: 600;
+            word-break: break-all;
+            max-width: 300px;
+            text-align: right;
+        }
+
+        .service-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .service-item {
+            padding: 10px 12px;
+            background: rgba(26, 31, 58, 0.4);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            font-size: 11px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .service-item:hover {
+            border-color: var(--color-accent-secondary);
+            background: rgba(0, 153, 255, 0.05);
+        }
+
+        .service-uuid {
+            color: var(--color-accent-secondary);
+            font-weight: 600;
+            margin-bottom: 4px;
+            font-family: 'IBM Plex Mono', monospace;
+        }
+
+        .service-name {
+            color: var(--color-text-secondary);
+            font-size: 10px;
+        }
+
+        .characteristic-list {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            margin-left: 12px;
+            padding-left: 12px;
+            border-left: 2px solid var(--border-color);
+        }
+
+        .characteristic-item {
+            padding: 8px 10px;
+            background: rgba(26, 31, 58, 0.2);
+            border: 1px solid rgba(45, 55, 72, 0.6);
+            border-radius: 4px;
+            font-size: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .characteristic-item:hover {
+            border-color: var(--color-accent-primary);
+            background: rgba(0, 217, 255, 0.05);
+        }
+
+        .characteristic-uuid {
+            color: var(--color-accent-primary);
+            font-weight: 600;
+            font-family: 'IBM Plex Mono', monospace;
+            margin-bottom: 2px;
+        }
+
+        .characteristic-props {
+            color: var(--color-text-tertiary);
+            font-size: 9px;
+        }
+
+        /* ========== DATA STREAM CONSOLE ========== */
+        .console-output {
+            flex: 1;
+            background: rgba(10, 14, 39, 0.8);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            padding: 12px;
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 11px;
+            overflow-y: auto;
+            line-height: 1.6;
+        }
+
+        .console-line {
+            margin-bottom: 4px;
+            display: flex;
+            gap: 8px;
+        }
+
+        .console-time {
+            color: var(--color-text-tertiary);
+            min-width: 80px;
+        }
+
+        .console-text {
+            flex: 1;
+            word-break: break-all;
+        }
+
+        .console-text.success {
+            color: var(--color-accent-success);
+        }
+
+        .console-text.error {
+            color: var(--color-accent-danger);
+        }
+
+        .console-text.info {
+            color: var(--color-accent-secondary);
+        }
+
+        .console-text.warning {
+            color: var(--color-accent-warning);
+        }
+
+        .data-input {
+            display: flex;
+            gap: 8px;
+            margin-top: 12px;
+        }
+
+        .input-field {
+            flex: 1;
+            padding: 10px 12px;
+            background: rgba(26, 31, 58, 0.8);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            color: var(--color-text-primary);
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 12px;
+            transition: all 0.3s;
+        }
+
+        .input-field:focus {
+            outline: none;
+            border-color: var(--color-accent-primary);
+            background: rgba(0, 217, 255, 0.05);
+            box-shadow: 0 0 12px rgba(0, 217, 255, 0.15);
+        }
+
+        /* ========== SIDEBAR RIGHT ========== */
+        .sidebar-right {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            overflow-y: auto;
+        }
+
+        .status-indicator {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: 8px;
+        }
+
+        .status-connected {
+            background: var(--color-accent-success);
+            box-shadow: 0 0 8px var(--color-accent-success);
+        }
+
+        .status-disconnected {
+            background: var(--color-accent-danger);
+        }
+
+        .status-scanning {
+            background: var(--color-accent-warning);
+            animation: pulse 1.5s ease-in-out infinite;
+        }
+
+        .status-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px;
+            background: rgba(26, 31, 58, 0.4);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            font-size: 12px;
+        }
+
+        .status-label {
+            color: var(--color-text-secondary);
+            font-weight: 500;
+        }
+
+        .status-value {
+            color: var(--color-accent-primary);
+            font-family: 'IBM Plex Mono', monospace;
+            font-weight: 600;
+        }
+
+        /* ========== SCROLLBAR ========== */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: rgba(0, 217, 255, 0.2);
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(0, 217, 255, 0.4);
+        }
+
+        /* ========== ANIMATIONS ========== */
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        .device-item {
+            animation: slideIn 0.3s ease-out;
+        }
+
+        /* ========== RESPONSIVE ========== */
+        @media (max-width: 1400px) {
+            .container {
+                grid-template-columns: 300px 1fr 280px;
+            }
+        }
+
+        @media (max-width: 1200px) {
+            .container {
+                grid-template-columns: 1fr;
+            }
+
+            .sidebar-left, .sidebar-right {
+                display: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- HEADER -->
+        <div class="header">
+            <div class="header-title">
+                <div class="header-icon">📱</div>
+                <div>BLE Debug Studio</div>
+            </div>
+            <div class="header-controls">
+                <button class="btn" onclick="toggleScan()">
+                    <span id="scanText">扫描</span>
+                    <span id="scanIndicator" style="display:none;" class="scan-indicator"></span>
+                </button>
+                <button class="btn btn-primary" onclick="disconnectDevice()" id="disconnectBtn" disabled>断开</button>
+            </div>
+        </div>
+
+        <!-- SIDEBAR LEFT - Device List -->
+        <div class="sidebar-left">
+            <div class="panel">
+                <div class="panel-header">
+                    可用设备
+                    <span style="font-size: 10px; color: var(--color-text-tertiary);">(<span id="deviceCount">0</span>)</span>
+                </div>
+                <div class="panel-content" id="deviceList" style="max-height: 600px; overflow-y: auto;">
+                    <div style="text-align: center; color: var(--color-text-tertiary); padding: 20px; font-size: 12px;">
+                        点击"扫描"开始搜索设备
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- MAIN CONTENT -->
+        <div class="main-content">
+            <div class="panel main-panel">
+                <div class="tabs">
+                    <button class="tab active" onclick="switchTab('info')">设备信息</button>
+                    <button class="tab" onclick="switchTab('services')">服务 & 特征</button>
+                    <button class="tab" onclick="switchTab('data')">数据流</button>
+                </div>
+
+                <!-- TAB: Device Info -->
+                <div id="tab-info" class="tab-content active">
+                    <div id="noDeviceMsg" style="text-align: center; color: var(--color-text-tertiary); padding: 40px 20px;">
+                        未连接任何设备，请从左侧选择设备并连接
+                    </div>
+                    <div id="deviceInfoContent" style="display: none;">
+                        <div class="content-section">
+                            <div class="section-title">基本信息</div>
+                            <div class="info-row">
+                                <span class="info-label">设备名称</span>
+                                <span class="info-value" id="infoName">-</span>
+                            </div>
+                            <div class="info-row">
+                                <span class="info-label">MAC 地址</span>
+                                <span class="info-value" id="infoMac">-</span>
+                            </div>
+                            <div class="info-row">
+                                <span class="info-label">连接状态</span>
+                                <span class="info-value"><span class="status-indicator status-connected"></span><span id="infoStatus">连接中</span></span>
+                            </div>
+                            <div class="info-row">
+                                <span class="info-label">信号强度 (RSSI)</span>
+                                <span class="info-value" id="infoRssi">-75 dBm</span>
+                            </div>
+                        </div>
+
+                        <div class="content-section">
+                            <div class="section-title">扩展信息</div>
+                            <div class="info-row">
+                                <span class="info-label">制造商数据</span>
+                                <span class="info-value" id="infoMfg">-</span>
+                            </div>
+                            <div class="info-row">
+                                <span class="info-label">连接时长</span>
+                                <span class="info-value" id="infoConnTime">0秒</span>
+                            </div>
+                            <div class="info-row">
+                                <span class="info-label">服务数量</span>
+                                <span class="info-value" id="infoServices">-</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TAB: Services -->
+                <div id="tab-services" class="tab-content">
+                    <div id="noServiceMsg" style="text-align: center; color: var(--color-text-tertiary); padding: 40px 20px;">
+                        未读取服务，请先连接设备
+                    </div>
+                    <div id="servicesContent" style="display: none;">
+                        <div class="service-list" id="serviceList">
+                            <!-- Dynamically populated -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TAB: Data Stream -->
+                <div id="tab-data" class="tab-content">
+                    <div class="content-section">
+                        <div class="section-title">实时数据流</div>
+                        <div class="console-output" id="console">
+                            <div class="console-line">
+                                <span class="console-time">[初始化]</span>
+                                <span class="console-text info">蓝牙调试器已就绪</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="content-section">
+                        <div class="section-title">发送数据</div>
+                        <div style="display: flex; gap: 8px; margin-bottom: 8px;">
+                            <select class="input-field" id="dataFormat" style="flex: 0 0 120px;">
+                                <option>HEX</option>
+                                <option>ASCII</option>
+                                <option>UTF-8</option>
+                            </select>
+                            <select class="input-field" id="charSelector" style="flex: 0 0 150px;">
+                                <option>选择特征...</option>
+                            </select>
+                        </div>
+                        <div class="data-input">
+                            <input type="text" class="input-field" id="dataInput" placeholder="输入数据 (HEX: 01A2B3C4 或 ASCII: Hello)">
+                            <button class="btn btn-primary" onclick="sendData()" style="flex: 0 0 100px;">发送</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SIDEBAR RIGHT - Status & Charset -->
+        <div class="sidebar-right">
+            <div class="panel">
+                <div class="panel-header">连接状态</div>
+                <div class="panel-content">
+                    <div class="status-row">
+                        <span class="status-label">蓝牙状态</span>
+                        <span class="status-value"><span class="status-indicator status-disconnected"></span>就绪</span>
+                    </div>
+                    <div class="status-row">
+                        <span class="status-label">设备连接</span>
+                        <span class="status-value" id="statusConnect"><span class="status-indicator status-disconnected"></span>离线</span>
+                    </div>
+                    <div class="status-row">
+                        <span class="status-label">发现服务</span>
+                        <span class="status-value" id="statusDiscover"><span class="status-indicator status-disconnected"></span>未就绪</span>
+                    </div>
+                    <div class="status-row">
+                        <span class="status-label">数据订阅</span>
+                        <span class="status-value" id="statusNotify"><span class="status-indicator status-disconnected"></span>无</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="panel">
+                <div class="panel-header">字符集配置</div>
+                <div class="panel-content">
+                    <div class="status-row">
+                        <span class="status-label">编码方式</span>
+                        <span class="status-value" id="charsetValue">UTF-8</span>
+                    </div>
+                    <div class="status-row">
+                        <span class="status-label">字节序</span>
+                        <span class="status-value" id="endianValue">Big-Endian</span>
+                    </div>
+                    <div class="status-row">
+                        <span class="status-label">包长度</span>
+                        <span class="status-value" id="mtuValue">20 字节</span>
+                    </div>
+                    <select class="input-field" id="charsetSelect" style="margin-top: 10px; width: 100%;">
+                        <option>UTF-8</option>
+                        <option>ASCII</option>
+                        <option>HEX</option>
+                        <option>Latin1</option>
+                        <option>GBK</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="panel">
+                <div class="panel-header">统计信息</div>
+                <div class="panel-content">
+                    <div class="status-row">
+                        <span class="status-label">发送字节数</span>
+                        <span class="status-value" id="statsSent">0</span>
+                    </div>
+                    <div class="status-row">
+                        <span class="status-label">接收字节数</span>
+                        <span class="status-value" id="statsReceived">0</span>
+                    </div>
+                    <div class="status-row">
+                        <span class="status-label">包数量</span>
+                        <span class="status-value" id="statsPackets">0</span>
+                    </div>
+                    <button class="btn" onclick="resetStats()" style="width: 100%; margin-top: 10px;">重置统计</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ========== STATE MANAGEMENT ==========
+        const state = {
+            devices: [],
+            connectedDevice: null,
+            scanning: false,
+            services: [],
+            stats: {
+                sent: 0,
+                received: 0,
+                packets: 0
+            },
+            connectedTime: 0
+        };
+
+        // ========== MOCK DATA GENERATOR ==========
+        function generateMockDevices() {
+            return [
+                { name: 'HM-10 BLE', mac: 'AC:DE:48:00:11:22', rssi: -45, uuid: 'mock-001' },
+                { name: 'Arduino_101', mac: 'E0:E6:E6:C1:22:33', rssi: -62, uuid: 'mock-002' },
+                { name: 'BLE_Sensor', mac: '00:1A:7D:DA:71:44', rssi: -78, uuid: 'mock-003' },
+                { name: 'ESP32_BLE', mac: 'A4:CF:12:9B:55:66', rssi: -55, uuid: 'mock-004' },
+                { name: 'nRF52840', mac: '4C:65:A8:D0:77:88', rssi: -35, uuid: 'mock-005' }
+            ];
+        }
+
+        function generateMockServices() {
+            return [
+                {
+                    uuid: '180A',
+                    name: 'Device Information',
+                    characteristics: [
+                        { uuid: '2A29', name: 'Manufacturer Name String', props: ['read'] },
+                        { uuid: '2A26', name: 'Firmware Revision String', props: ['read'] },
+                        { uuid: '2A25', name: 'Serial Number String', props: ['read'] }
+                    ]
+                },
+                {
+                    uuid: '180D',
+                    name: 'Heart Rate',
+                    characteristics: [
+                        { uuid: '2A37', name: 'Heart Rate Measurement', props: ['notify'] },
+                        { uuid: '2A39', name: 'Heart Rate Control Point', props: ['write'] }
+                    ]
+                },
+                {
+                    uuid: '180F',
+                    name: 'Battery Service',
+                    characteristics: [
+                        { uuid: '2A19', name: 'Battery Level', props: ['read', 'notify'] }
+                    ]
+                },
+                {
+                    uuid: 'FFE0',
+                    name: 'Custom Data Service',
+                    characteristics: [
+                        { uuid: 'FFE1', name: 'RX Characteristic', props: ['write', 'write-without-response'] },
+                        { uuid: 'FFE2', name: 'TX Characteristic', props: ['read', 'notify'] }
+                    ]
+                }
+            ];
+        }
+
+        // ========== UI FUNCTIONS ==========
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+            
+            event.target.classList.add('active');
+            document.getElementById(`tab-${tabName}`).classList.add('active');
+        }
+
+        function updateDeviceList() {
+            const list = document.getElementById('deviceList');
+            if (state.devices.length === 0) {
+                list.innerHTML = '<div style="text-align: center; color: var(--color-text-tertiary); padding: 20px; font-size: 12px;">未找到设备</div>';
+                document.getElementById('deviceCount').textContent = '0';
+                return;
+            }
+
+            list.innerHTML = state.devices.map((device, idx) => `
+                <div class="device-item ${state.connectedDevice?.uuid === device.uuid ? 'active' : ''}" onclick="connectDevice(${idx})">
+                    <div class="device-name">${device.name}</div>
+                    <div class="device-meta">MAC: ${device.mac}</div>
+                    <div class="device-rssi">RSSI: ${device.rssi} dBm</div>
+                </div>
+            `).join('');
+
+            document.getElementById('deviceCount').textContent = state.devices.length;
+        }
+
+        function toggleScan() {
+            state.scanning = !state.scanning;
+            const btn = event.target.closest('.btn');
+            const scanText = document.getElementById('scanText');
+            const scanIndicator = document.getElementById('scanIndicator');
+
+            if (state.scanning) {
+                scanText.textContent = '扫描中';
+                scanIndicator.style.display = 'inline-block';
+                state.devices = generateMockDevices();
+                updateDeviceList();
+                
+                // Simulate device updates
+                const interval = setInterval(() => {
+                    if (state.scanning) {
+                        state.devices = state.devices.map(d => ({
+                            ...d,
+                            rssi: d.rssi + Math.floor(Math.random() * 10 - 5)
+                        }));
+                        updateDeviceList();
+                    } else {
+                        clearInterval(interval);
+                    }
+                }, 2000);
+            } else {
+                scanText.textContent = '扫描';
+                scanIndicator.style.display = 'none';
+            }
+        }
+
+        function connectDevice(idx) {
+            const device = state.devices[idx];
+            state.connectedDevice = device;
+            state.services = generateMockServices();
+            state.connectedTime = 0;
+
+            updateDeviceList();
+            updateDeviceInfo();
+            updateServices();
+            updateStatus();
+            addLog(`已连接到设备: ${device.name}`, 'success');
+
+            // Update disconnect button
+            document.getElementById('disconnectBtn').disabled = false;
+
+            // Simulate connection time counter
+            const interval = setInterval(() => {
+                if (state.connectedDevice) {
+                    state.connectedTime++;
+                    const minutes = Math.floor(state.connectedTime / 60);
+                    const seconds = state.connectedTime % 60;
+                    document.getElementById('infoConnTime').textContent = 
+                        minutes > 0 ? `${minutes}分${seconds}秒` : `${seconds}秒`;
+                } else {
+                    clearInterval(interval);
+                }
+            }, 1000);
+        }
+
+        function disconnectDevice() {
+            if (state.connectedDevice) {
+                addLog(`已断开连接: ${state.connectedDevice.name}`, 'warning');
+                state.connectedDevice = null;
+                state.services = [];
+                state.connectedTime = 0;
+
+                document.getElementById('disconnectBtn').disabled = true;
+                document.getElementById('deviceInfoContent').style.display = 'none';
+                document.getElementById('noDeviceMsg').style.display = 'block';
+                document.getElementById('noServiceMsg').style.display = 'block';
+                document.getElementById('servicesContent').style.display = 'none';
+
+                updateDeviceList();
+                updateStatus();
+            }
+        }
+
+        function updateDeviceInfo() {
+            if (!state.connectedDevice) return;
+
+            const content = document.getElementById('deviceInfoContent');
+            content.style.display = 'block';
+            document.getElementById('noDeviceMsg').style.display = 'none';
+
+            document.getElementById('infoName').textContent = state.connectedDevice.name;
+            document.getElementById('infoMac').textContent = state.connectedDevice.mac;
+            document.getElementById('infoRssi').textContent = state.connectedDevice.rssi + ' dBm';
+            document.getElementById('infoMfg').textContent = 'GlorySound Co.,Ltd';
+            document.getElementById('infoServices').textContent = state.services.length;
+        }
+
+        function updateServices() {
+            const list = document.getElementById('serviceList');
+            if (state.services.length === 0) {
+                document.getElementById('noServiceMsg').style.display = 'block';
+                document.getElementById('servicesContent').style.display = 'none';
+                return;
+            }
+
+            document.getElementById('noServiceMsg').style.display = 'none';
+            document.getElementById('servicesContent').style.display = 'block';
+
+            list.innerHTML = state.services.map((service, sidx) => `
+                <div class="service-item" onclick="toggleService(this)">
+                    <div class="service-uuid">${service.uuid}</div>
+                    <div class="service-name">${service.name}</div>
+                    <div class="characteristic-list" style="display: none;">
+                        ${service.characteristics.map(char => `
+                            <div class="characteristic-item" onclick="selectCharacteristic('${char.uuid}'); event.stopPropagation();">
+                                <div class="characteristic-uuid">${char.uuid}</div>
+                                <div class="characteristic-props">${char.props.join(', ')}</div>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            `).join('');
+
+            // Populate characteristic selector
+            const selector = document.getElementById('charSelector');
+            const chars = state.services.flatMap(s => s.characteristics);
+            selector.innerHTML = '<option>选择特征...</option>' + 
+                chars.map(c => `<option value="${c.uuid}">${c.uuid}</option>`).join('');
+        }
+
+        function toggleService(element) {
+            const charList = element.querySelector('.characteristic-list');
+            charList.style.display = charList.style.display === 'none' ? 'block' : 'none';
+        }
+
+        function selectCharacteristic(uuid) {
+            document.getElementById('charSelector').value = uuid;
+            addLog(`已选择特征: ${uuid}`, 'info');
+        }
+
+        function updateStatus() {
+            const connected = state.connectedDevice ? 'connected' : 'disconnected';
+            const discovered = state.services.length > 0 ? 'connected' : 'disconnected';
+            
+            document.getElementById('statusConnect').innerHTML = 
+                `<span class="status-indicator status-${connected}"></span>${state.connectedDevice ? '已连接' : '离线'}`;
+            document.getElementById('statusDiscover').innerHTML = 
+                `<span class="status-indicator status-${discovered}"></span>${state.services.length > 0 ? '已发现' : '未就绪'}`;
+        }
+
+        function sendData() {
+            const input = document.getElementById('dataInput');
+            const format = document.getElementById('dataFormat').value;
+            const data = input.value.trim();
+
+            if (!data) {
+                addLog('请输入数据', 'error');
+                return;
+            }
+
+            if (!state.connectedDevice) {
+                addLog('未连接任何设备', 'error');
+                return;
+            }
+
+            const char = document.getElementById('charSelector').value;
+            if (char === '选择特征...') {
+                addLog('请先选择特征', 'error');
+                return;
+            }
+
+            state.stats.sent += data.length;
+            state.stats.packets++;
+            
+            addLog(`[发送] (${format}) ${data}`, 'success');
+            document.getElementById('statsSent').textContent = state.stats.sent;
+            document.getElementById('statsPackets').textContent = state.stats.packets;
+
+            input.value = '';
+
+            // Simulate response
+            setTimeout(() => {
+                const responses = [
+                    'ACK',
+                    '✓ 已接收',
+                    'OK: 0x' + Math.random().toString(16).substr(2, 8),
+                    '命令执行成功'
+                ];
+                const response = responses[Math.floor(Math.random() * responses.length)];
+                state.stats.received += response.length;
+                document.getElementById('statsReceived').textContent = state.stats.received;
+                addLog(`[接收] ${response}`, 'info');
+            }, 300);
+        }
+
+        function resetStats() {
+            state.stats = { sent: 0, received: 0, packets: 0 };
+            document.getElementById('statsSent').textContent = '0';
+            document.getElementById('statsReceived').textContent = '0';
+            document.getElementById('statsPackets').textContent = '0';
+            addLog('统计信息已重置', 'warning');
+        }
+
+        function addLog(message, type = 'text') {
+            const console = document.getElementById('console');
+            const time = new Date().toLocaleTimeString('zh-CN');
+            const line = document.createElement('div');
+            line.className = 'console-line';
+            line.innerHTML = `
+                <span class="console-time">[${time}]</span>
+                <span class="console-text ${type}">${escapeHtml(message)}</span>
+            `;
+            console.appendChild(line);
+            console.scrollTop = console.scrollHeight;
+        }
+
+        function escapeHtml(text) {
+            const map = {
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#039;'
+            };
+            return text.replace(/[&<>"']/g, m => map[m]);
+        }
+
+        // ========== EVENT LISTENERS ==========
+        document.getElementById('charsetSelect').addEventListener('change', function() {
+            document.getElementById('charsetValue').textContent = this.value;
+            addLog(`已切换字符集为: ${this.value}`, 'info');
+        });
+
+        document.getElementById('dataInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                sendData();
+            }
+        });
+
+        // Initialize
+        updateDeviceList();
+        updateStatus();
+        addLog('应用启动完成', 'success');
+    </script>
+</body>
+</html>

@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 间距 -->
+    <dimen name="spacing_xs">4dp</dimen>
+    <dimen name="spacing_sm">8dp</dimen>
+    <dimen name="spacing_md">12dp</dimen>
+    <dimen name="spacing_lg">16dp</dimen>
+    <dimen name="spacing_xl">20dp</dimen>
+    <dimen name="spacing_xxl">24dp</dimen>
+    <dimen name="spacing_xxxl">32dp</dimen>
+
+    <!-- 圆角 -->
+    <dimen name="corner_sm">4dp</dimen>
+    <dimen name="corner_md">8dp</dimen>
+    <dimen name="corner_lg">12dp</dimen>
+    <dimen name="corner_xl">16dp</dimen>
+
+    <!-- 文字大小 -->
+    <dimen name="text_title_large">28sp</dimen>
+    <dimen name="text_title_medium">24sp</dimen>
+    <dimen name="text_title_small">20sp</dimen>
+    <dimen name="text_label">12sp</dimen>
+    <dimen name="text_body">14sp</dimen>
+    <dimen name="text_caption">12sp</dimen>
+    <dimen name="text_code">11sp</dimen>
+
+    <!-- 组件高度 -->
+    <dimen name="height_toolbar">56dp</dimen>
+    <dimen name="height_button_default">44dp</dimen>
+    <dimen name="height_button_small">36dp</dimen>
+    <dimen name="height_device_item">88dp</dimen>
+    <dimen name="height_service_item">72dp</dimen>
+    <dimen name="height_characteristic_item">56dp</dimen>
+    <dimen name="height_bottom_nav">56dp</dimen>
+
+    <!-- 组件宽度 -->
+    <dimen name="width_sidebar_left">272dp</dimen>
+    <dimen name="width_sidebar_right">280dp</dimen>
+    <dimen name="width_icon_small">24dp</dimen>
+    <dimen name="width_icon_medium">32dp</dimen>
+    <dimen name="width_icon_large">48dp</dimen>
+
+    <!-- 列表和内容 -->
+    <dimen name="list_item_padding_vertical">8dp</dimen>
+    <dimen name="list_item_padding_horizontal">16dp</dimen>
+    <dimen name="content_padding">16dp</dimen>
+    <dimen name="card_elevation">2dp</dimen>
+
+    <!-- 指示器 -->
+    <dimen name="indicator_size">8dp</dimen>
+    <dimen name="indicator_pulse_size">12dp</dimen>
+
+    <!-- 分割线 -->
+    <dimen name="divider_height">1dp</dimen>
+    <dimen name="divider_height_thick">2dp</dimen>
+
+    <!-- EditText -->
+    <dimen name="edittext_min_height">44dp</dimen>
+    <dimen name="edittext_padding">12dp</dimen>
+
+    <!-- Tablet 特定尺寸 -->
+    <dimen name="tablet_sidebar_width">300dp</dimen>
+    <dimen name="tablet_content_max_width">800dp</dimen>
+</resources>
