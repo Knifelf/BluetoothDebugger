@@ -107,6 +107,26 @@ val Typography = Typography(
 
 // Custom text styles for specific use cases
 object BleTypography {
+    // Display styles
+    val displayLarge = Typography.displayLarge
+    val displayMedium = Typography.displayMedium
+    
+    // Title styles
+    val titleLarge = Typography.titleLarge
+    val titleMedium = Typography.titleMedium
+    val titleSmall = Typography.titleSmall
+    val headlineSmall = Typography.headlineSmall
+    
+    // Body styles
+    val bodyLarge = Typography.bodyLarge
+    val bodyMedium = Typography.bodyMedium
+    val bodySmall = Typography.bodySmall
+    
+    // Label styles
+    val labelLarge = Typography.labelLarge
+    val labelMedium = Typography.labelMedium
+    val labelSmall = Typography.labelSmall
+    
     // Code/monospace style for displaying technical data
     val CodeStyle = TextStyle(
         fontFamily = FontFamily.Monospace,
@@ -115,6 +135,8 @@ object BleTypography {
         lineHeight = 16.sp,
         letterSpacing = 0.sp
     )
+    
+    val bodyMonospace = CodeStyle
     
     // Caption style for helper text
     val Caption = TextStyle(

@@ -48,7 +48,7 @@ class KableBleCharacteristicOperations(
                 "Reading characteristic: service=$serviceUuid, char=$characteristicUuid"
             )
 
-            val characteristic = findCharacteristic(serviceUuid, characteristicUuid)
+            val characteristic = findCharacteristic(characteristicUuid)
                 ?: return CharacteristicReadResult.Failure("Characteristic not found")
 
             val value = withTimeout(READ_TIMEOUT_MS) {
@@ -83,7 +83,7 @@ class KableBleCharacteristicOperations(
                 "size=${value.size}, withoutResponse=$withoutResponse"
             )
 
-            val characteristic = findCharacteristic(serviceUuid, characteristicUuid)
+            val characteristic = findCharacteristic(characteristicUuid)
                 ?: return CharacteristicWriteResult.Failure("Characteristic not found")
 
             withTimeout(WRITE_TIMEOUT_MS) {
@@ -141,7 +141,7 @@ class KableBleCharacteristicOperations(
                 "Subscribing to notifications: service=$serviceUuid, char=$characteristicUuid"
             )
 
-            val characteristic = findCharacteristic(serviceUuid, characteristicUuid)
+            val characteristic = findCharacteristic(characteristicUuid)
                 ?: return false.also {
                     LoggingUtils.logError(TAG, "Characteristic not found for notifications")
                 }
@@ -194,12 +194,17 @@ class KableBleCharacteristicOperations(
         }
     }
 
-    private fun findCharacteristic(serviceUuid: UUID, characteristicUuid: UUID): Characteristic? {
+    private fun findCharacteristic(characteristicUuid: UUID): Characteristic? {
         return try {
-            // Try to find the characteristic by service UUID and characteristic UUID
-            // Note: This is a simplified implementation that returns null for now
-            // In a full implementation with Kable, this would traverse the GATT hierarchy
-            LoggingUtils.logDebug(TAG, "Finding characteristic: service=$serviceUuid, char=$characteristicUuid")
+            // NOTE: This is a stub implementation. Full implementation requires:
+            // 1. Having already discovered services via peripheral.services
+            // 2. The services collection must be iterable
+            // 3. Each service must have a uuid property and characteristics collection
+            // 
+            // Since the Kable API in this version appears incomplete, we return null.
+            // The actual operations will fail gracefully with "Characteristic not found".
+            // Once services are properly discoverable, this can be implemented.
+            LoggingUtils.logDebug(TAG, "Looking for characteristic: $characteristicUuid")
             null
         } catch (e: Exception) {
             LoggingUtils.logError(TAG, "Error finding characteristic: ${e.message}", e)

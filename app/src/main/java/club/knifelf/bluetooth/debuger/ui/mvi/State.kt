@@ -1,5 +1,7 @@
 package club.knifelf.bluetooth.debuger.ui.mvi
 
+import java.util.*
+
 /**
  * Data class representing the state of the scan screen.
  */
@@ -146,6 +148,85 @@ data class LogEntry(
  */
 enum class LogLevel {
     VERBOSE, DEBUG, INFO, WARNING, ERROR, ASSERT
+}
+
+/**
+ * Enum for data format display options.
+ */
+enum class DataFormat {
+    HEX, ASCII, DECIMAL, BINARY
+}
+
+/**
+ * Data class representing a single notification entry.
+ */
+data class NotificationEntry(
+    val id: String = UUID.randomUUID().toString(),
+    val timestamp: Long = System.currentTimeMillis(),
+    val value: String,
+    val rawBytes: ByteArray,
+    val size: Int
+) {
+    override fun equals(other: Any?): Boolean {
+        if (this === other) return true
+        if (other !is NotificationEntry) return false
+        return id == other.id && 
+                timestamp == other.timestamp &&
+                value == other.value &&
+                rawBytes.contentEquals(other.rawBytes) &&
+                size == other.size
+    }
+
+    override fun hashCode(): Int {
+        var result = id.hashCode()
+        result = 31 * result + timestamp.hashCode()
+        result = 31 * result + value.hashCode()
+        result = 31 * result + rawBytes.contentHashCode()
+        result = 31 * result + size.hashCode()
+        return result
+    }
+}
+
+/**
+ * Data class representing the state of the notification stream screen.
+ */
+data class NotificationStreamState(
+    val isSubscribed: Boolean = false,
+    val notifications: List<NotificationEntry> = emptyList(),
+    val isPaused: Boolean = false,
+    val error: String? = null,
+    val formatMode: DataFormat = DataFormat.HEX,
+    val characteristicName: String = "",
+    val serviceUuid: UUID? = null,
+    val characteristicUuid: UUID? = null,
+    val notificationCount: Int = 0
+) {
+    override fun equals(other: Any?): Boolean {
+        if (this === other) return true
+        if (other !is NotificationStreamState) return false
+        return isSubscribed == other.isSubscribed &&
+                notifications == other.notifications &&
+                isPaused == other.isPaused &&
+                error == other.error &&
+                formatMode == other.formatMode &&
+                characteristicName == other.characteristicName &&
+                serviceUuid == other.serviceUuid &&
+                characteristicUuid == other.characteristicUuid &&
+                notificationCount == other.notificationCount
+    }
+
+    override fun hashCode(): Int {
+        var result = isSubscribed.hashCode()
+        result = 31 * result + notifications.hashCode()
+        result = 31 * result + isPaused.hashCode()
+        result = 31 * result + (error?.hashCode() ?: 0)
+        result = 31 * result + formatMode.hashCode()
+        result = 31 * result + characteristicName.hashCode()
+        result = 31 * result + (serviceUuid?.hashCode() ?: 0)
+        result = 31 * result + (characteristicUuid?.hashCode() ?: 0)
+        result = 31 * result + notificationCount.hashCode()
+        return result
+    }
 }
 
 /**

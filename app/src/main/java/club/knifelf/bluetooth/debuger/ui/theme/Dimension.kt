@@ -89,3 +89,24 @@ val cornerExtraLarge = BleDimensions.CornerRadius.ExtraLarge
 
 val buttonHeight = BleDimensions.Height.Button
 val buttonHeightSmall = BleDimensions.Height.ButtonSmall
+
+val heightDeviceItem = BleDimensions.ListItem.DeviceItem
+val heightServiceCard = BleDimensions.ListItem.ServiceCard
+val heightCharacteristicItem = BleDimensions.ListItem.CharacteristicItem
+val heightPropertyItem = BleDimensions.ListItem.PropertyItem
+
+// Additional convenient aliases for spacing
+val DimensionValues = object {
+    val spacingXs = BleDimensions.Spacing.XS
+    val spacingSm = BleDimensions.Spacing.SM
+    val spacingMd = BleDimensions.Spacing.MD
+    val spacingLg = BleDimensions.Spacing.LG
+    val spacingXl = BleDimensions.Spacing.XL
+    val spacingXxl = BleDimensions.Spacing.XXL
+    val spacingXxxl = BleDimensions.Spacing.XXXL
+    val cornerSmall = BleDimensions.CornerRadius.Small
+    val cornerMd = BleDimensions.CornerRadius.Medium
+    val cornerLarge = BleDimensions.CornerRadius.Large
+    val cornerExtraLarge = BleDimensions.CornerRadius.ExtraLarge
+    val heightDeviceItem = BleDimensions.ListItem.DeviceItem
+}

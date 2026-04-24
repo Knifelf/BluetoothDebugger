@@ -1,5 +1,7 @@
 package club.knifelf.bluetooth.debuger.ui.mvi
 
+import java.util.*
+
 /**
  * Sealed class representing all possible user intents/actions in the application.
  * Each subclass represents a specific user action or system event.
@@ -28,6 +30,15 @@ sealed class Intent {
     data class EnableNotifications(val uuid: String) : Intent()
     data class DisableNotifications(val uuid: String) : Intent()
     
+    // Notification Stream Intents
+    data class SubscribeToNotifications(val serviceUuid: UUID, val charUuid: UUID) : Intent()
+    data object UnsubscribeFromNotifications : Intent()
+    data object PauseNotificationStream : Intent()
+    data object ResumeNotificationStream : Intent()
+    data object ClearNotificationsStream : Intent()
+    data class SetNotificationFormat(val format: DataFormat) : Intent()
+    data object ExportNotificationData : Intent()
+    
     // Log Intents
     data object ClearLogs : Intent()
     data class FilterLogs(val filter: String) : Intent()
@@ -36,3 +47,4 @@ sealed class Intent {
     data class NavigateToScreen(val screenName: String) : Intent()
     data object NavigateBack : Intent()
 }
+

@@ -39,6 +39,9 @@ object BleShapes {
         val Default = RoundedCornerShape(BleDimensions.CornerRadius.Medium)
         val Compact = RoundedCornerShape(BleDimensions.CornerRadius.Small)
     }
+    
+    // Convenience accessors for card shapes
+    val CardDefault = Card.Default
 }
 
 // Material3 Shapes configuration for theme integration
