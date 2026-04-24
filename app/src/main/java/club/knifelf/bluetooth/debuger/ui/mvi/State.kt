@@ -74,29 +74,53 @@ data class ServiceInfo(
  */
 data class CharacteristicState(
     val characteristic: CharacteristicInfo? = null,
+    val characteristicName: String = "",
+    val characteristicUuid: UUID? = null,
+    val serviceUuid: UUID? = null,
     val currentValue: ByteArray? = null,
+    val lastValue: String? = null,
+    val lastReadTime: Long? = null,
     val isReading: Boolean = false,
     val isWriting: Boolean = false,
+    val isSubscribed: Boolean = false,
     val isNotificationEnabled: Boolean = false,
+    val notifications: List<String> = emptyList(),
+    val selectedFormat: DataFormat = DataFormat.HEX,
     val error: String? = null
 ) {
     override fun equals(other: Any?): Boolean {
         if (this === other) return true
         if (other !is CharacteristicState) return false
         return characteristic == other.characteristic &&
+                characteristicName == other.characteristicName &&
+                characteristicUuid == other.characteristicUuid &&
+                serviceUuid == other.serviceUuid &&
                 currentValue?.contentEquals(other.currentValue) == true &&
+                lastValue == other.lastValue &&
+                lastReadTime == other.lastReadTime &&
                 isReading == other.isReading &&
                 isWriting == other.isWriting &&
+                isSubscribed == other.isSubscribed &&
                 isNotificationEnabled == other.isNotificationEnabled &&
+                notifications == other.notifications &&
+                selectedFormat == other.selectedFormat &&
                 error == other.error
     }
 
     override fun hashCode(): Int {
         var result = characteristic?.hashCode() ?: 0
+        result = 31 * result + characteristicName.hashCode()
+        result = 31 * result + (characteristicUuid?.hashCode() ?: 0)
+        result = 31 * result + (serviceUuid?.hashCode() ?: 0)
         result = 31 * result + (currentValue?.contentHashCode() ?: 0)
+        result = 31 * result + (lastValue?.hashCode() ?: 0)
+        result = 31 * result + (lastReadTime?.hashCode() ?: 0)
         result = 31 * result + isReading.hashCode()
         result = 31 * result + isWriting.hashCode()
+        result = 31 * result + isSubscribed.hashCode()
         result = 31 * result + isNotificationEnabled.hashCode()
+        result = 31 * result + notifications.hashCode()
+        result = 31 * result + selectedFormat.hashCode()
         result = 31 * result + (error?.hashCode() ?: 0)
         return result
     }
