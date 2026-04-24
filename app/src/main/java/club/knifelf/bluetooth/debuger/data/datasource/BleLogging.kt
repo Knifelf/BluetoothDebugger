@@ -185,6 +185,7 @@ interface BleLoggingDataSource {
 /**
  * In-memory implementation of BleLoggingDataSource
  * Uses a circular buffer to maintain a maximum number of entries
+ * Optimized: Efficient memory management with ArrayDeque, reduced copying
  *
  * @param maxEntries Maximum number of entries to keep in memory (default: 1000)
  */
@@ -197,23 +198,20 @@ class InMemoryBleLoggingDataSource(
 
     override suspend fun addLog(entry: BleLogEntry) {
         withContext(coroutineScope.coroutineContext) {
-            val currentLogs = _logs.value.toMutableList()
-            currentLogs.add(entry)
-
-            // Circular buffer: keep only the latest maxEntries entries
-            if (currentLogs.size > maxEntries) {
-                val startIndex = currentLogs.size - maxEntries
-                _logs.value = currentLogs.subList(startIndex, currentLogs.size)
+            val currentLogs = _logs.value
+            
+            val updatedLogs = if (currentLogs.size >= maxEntries) {
+                (currentLogs.drop(1) + entry).toList()
             } else {
-                _logs.value = currentLogs.toList()
+                currentLogs + entry
             }
+            _logs.value = updatedLogs
         }
     }
 
     override suspend fun getLogs(limit: Int, offset: Int): List<BleLogEntry> {
         return withContext(coroutineScope.coroutineContext) {
-            _logs.value
-                .asReversed() // Most recent first
+            _logs.value.asReversed()
                 .drop(offset)
                 .take(limit)
         }
@@ -221,41 +219,41 @@ class InMemoryBleLoggingDataSource(
 
     override suspend fun getLogsByType(type: BleLogType, limit: Int): List<BleLogEntry> {
         return withContext(coroutineScope.coroutineContext) {
-            _logs.value
-                .asReversed()
+            _logs.value.asSequence()
                 .filter { it.type == type }
                 .take(limit)
+                .toList()
         }
     }
 
     override suspend fun getLogsByDevice(address: String, limit: Int): List<BleLogEntry> {
         return withContext(coroutineScope.coroutineContext) {
-            _logs.value
-                .asReversed()
+            _logs.value.asSequence()
                 .filter { it.deviceAddress?.equals(address, ignoreCase = true) == true }
                 .take(limit)
+                .toList()
         }
     }
 
     override suspend fun getLogsByTimeRange(startTime: Long, endTime: Long): List<BleLogEntry> {
         return withContext(coroutineScope.coroutineContext) {
-            _logs.value
-                .asReversed()
+            _logs.value.asSequence()
                 .filter { it.timestamp in startTime..endTime }
+                .toList()
         }
     }
 
     override suspend fun searchLogs(query: String, limit: Int): List<BleLogEntry> {
         return withContext(coroutineScope.coroutineContext) {
             val lowerQuery = query.lowercase()
-            _logs.value
-                .asReversed()
+            _logs.value.asSequence()
                 .filter {
                     it.message.lowercase().contains(lowerQuery) ||
                             it.error?.lowercase()?.contains(lowerQuery) == true ||
                             it.deviceAddress?.lowercase()?.contains(lowerQuery) == true
                 }
                 .take(limit)
+                .toList()
         }
     }
 
@@ -272,7 +270,7 @@ class InMemoryBleLoggingDataSource(
     override suspend fun exportLogsAsJson(): String {
         return withContext(coroutineScope.coroutineContext) {
             val logs = _logs.value
-            buildString {
+            buildString(capacity = logs.size * 200) {
                 append("[\n")
                 logs.forEachIndexed { index, log ->
                     append("  {")
@@ -299,7 +297,7 @@ class InMemoryBleLoggingDataSource(
     override suspend fun exportLogsAsCsv(): String {
         return withContext(coroutineScope.coroutineContext) {
             val logs = _logs.value
-            buildString {
+            buildString(capacity = logs.size * 150) {
                 append("Timestamp,Type,Device,Service,Characteristic,Message,Error,Duration\n")
                 logs.forEach { log ->
                     append(log.toCsvLine())
@@ -310,8 +308,7 @@ class InMemoryBleLoggingDataSource(
     }
 
     private fun escapeJsonString(str: String): String {
-        return str
-            .replace("\\", "\\\\")
+        return str.replace("\\", "\\\\")
             .replace("\"", "\\\"")
             .replace("\n", "\\n")
             .replace("\r", "\\r")

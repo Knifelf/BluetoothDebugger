@@ -1,19 +1,41 @@
 package club.knifelf.bluetooth.debuger.ui.mvi
 
+import androidx.compose.runtime.Stable
 import java.util.*
 
 /**
- * Data class representing the state of the scan screen.
+ * Represents the immutable UI state of the scan screen.
+ * 
+ * @property isScanning true if device scan is active
+ * @property discoveredDevices list of BLE devices found during scan
+ * @property error error message from failed scan (null if no error)
+ * @property errorType error category (e.g., "SCAN_ERROR", "PERMISSION_ERROR")
+ * @property isRetryable true if error can be recovered by retrying operation
+ * 
+ * Marked with @Stable to optimize Compose recomposition.
  */
+@Stable
 data class ScanState(
     val isScanning: Boolean = false,
     val discoveredDevices: List<ScannedDevice> = emptyList(),
-    val error: String? = null
+    val error: String? = null,
+    val errorType: String? = null,
+    val isRetryable: Boolean = false
 )
 
 /**
- * Data class representing a discovered BLE device during scanning.
+ * Represents a BLE device discovered during scanning.
+ * 
+ * @property address MAC address of the device (format: "00:1A:7D:DA:71:13")
+ * @property name Friendly name from advertisement (null if not advertised)
+ * @property rssi Signal strength in dBm (typically -30 to -100, higher is stronger)
+ * @property scanRecord Raw advertisement data from device
+ * @property advertisedServices list of service UUIDs advertised by device
+ * 
+ * Equals and hashCode only consider address and rssi for deduplication.
+ * Marked with @Stable for better Compose recomposition performance.
  */
+@Stable
 data class ScannedDevice(
     val address: String,
     val name: String?,
@@ -31,38 +53,55 @@ data class ScannedDevice(
 }
 
 /**
- * Data class representing the state of the device list screen.
+ * Represents the UI state of the device list screen.
+ * 
+ * @property devices list of discovered devices to display
+ * @property selectedDevice currently selected device (used for navigation)
+ * @property isLoading true while loading device data
+ * @property error error message from device operations
+ * @property errorType error category identifier
+ * @property isRetryable true if user can retry the failed operation
  */
+@Stable
 data class DeviceListState(
     val devices: List<ScannedDevice> = emptyList(),
     val selectedDevice: ScannedDevice? = null,
     val isLoading: Boolean = false,
-    val error: String? = null
+    val error: String? = null,
+    val errorType: String? = null,
+    val isRetryable: Boolean = false
 )
 
 /**
  * Data class representing the state of the device info screen.
  */
+@Stable
 data class DeviceInfoState(
     val device: ScannedDevice? = null,
     val isConnected: Boolean = false,
     val isConnecting: Boolean = false,
-    val connectionError: String? = null
+    val connectionError: String? = null,
+    val errorType: String? = null,
+    val isRetryable: Boolean = false
 )
 
 /**
  * Data class representing the state of the service explorer screen.
  */
+@Stable
 data class ServiceExplorerState(
     val services: List<ServiceInfo> = emptyList(),
     val selectedService: ServiceInfo? = null,
     val isLoading: Boolean = false,
-    val error: String? = null
+    val error: String? = null,
+    val errorType: String? = null,
+    val isRetryable: Boolean = false
 )
 
 /**
  * Data class representing a GATT service.
  */
+@Stable
 data class ServiceInfo(
     val uuid: String,
     val isPrimary: Boolean,
@@ -86,7 +125,9 @@ data class CharacteristicState(
     val isNotificationEnabled: Boolean = false,
     val notifications: List<String> = emptyList(),
     val selectedFormat: DataFormat = DataFormat.HEX,
-    val error: String? = null
+    val error: String? = null,
+    val errorType: String? = null,
+    val isRetryable: Boolean = false
 ) {
     override fun equals(other: Any?): Boolean {
         if (this === other) return true
@@ -104,7 +145,9 @@ data class CharacteristicState(
                 isNotificationEnabled == other.isNotificationEnabled &&
                 notifications == other.notifications &&
                 selectedFormat == other.selectedFormat &&
-                error == other.error
+                error == other.error &&
+                errorType == other.errorType &&
+                isRetryable == other.isRetryable
     }
 
     override fun hashCode(): Int {
@@ -122,6 +165,8 @@ data class CharacteristicState(
         result = 31 * result + notifications.hashCode()
         result = 31 * result + selectedFormat.hashCode()
         result = 31 * result + (error?.hashCode() ?: 0)
+        result = 31 * result + (errorType?.hashCode() ?: 0)
+        result = 31 * result + isRetryable.hashCode()
         return result
     }
 }
@@ -219,6 +264,8 @@ data class NotificationStreamState(
     val notifications: List<NotificationEntry> = emptyList(),
     val isPaused: Boolean = false,
     val error: String? = null,
+    val errorType: String? = null,
+    val isRetryable: Boolean = false,
     val formatMode: DataFormat = DataFormat.HEX,
     val characteristicName: String = "",
     val serviceUuid: UUID? = null,
@@ -232,6 +279,8 @@ data class NotificationStreamState(
                 notifications == other.notifications &&
                 isPaused == other.isPaused &&
                 error == other.error &&
+                errorType == other.errorType &&
+                isRetryable == other.isRetryable &&
                 formatMode == other.formatMode &&
                 characteristicName == other.characteristicName &&
                 serviceUuid == other.serviceUuid &&
@@ -244,6 +293,8 @@ data class NotificationStreamState(
         result = 31 * result + notifications.hashCode()
         result = 31 * result + isPaused.hashCode()
         result = 31 * result + (error?.hashCode() ?: 0)
+        result = 31 * result + (errorType?.hashCode() ?: 0)
+        result = 31 * result + isRetryable.hashCode()
         result = 31 * result + formatMode.hashCode()
         result = 31 * result + characteristicName.hashCode()
         result = 31 * result + (serviceUuid?.hashCode() ?: 0)
@@ -265,5 +316,7 @@ data class AppState(
     val characteristicState: CharacteristicState = CharacteristicState(),
     val logsState: LogsState = LogsState(),
     val isLoading: Boolean = false,
-    val error: String? = null
+    val error: String? = null,
+    val errorType: String? = null,
+    val isRetryable: Boolean = false
 )

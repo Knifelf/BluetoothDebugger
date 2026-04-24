@@ -33,8 +33,29 @@ class NotificationViewModel(
             Intent.ClearNotificationsStream -> clearNotifications()
             is Intent.SetNotificationFormat -> updateFormat(intent.format)
             Intent.ExportNotificationData -> exportData()
+            is Intent.SetError -> setError(intent.error, intent.retryable)
+            Intent.ClearError -> clearError()
             else -> {}
         }
+    }
+
+    private fun setError(error: String, retryable: Boolean) {
+        setState(
+            currentState.copy(
+                error = error,
+                isRetryable = retryable
+            )
+        )
+    }
+
+    private fun clearError() {
+        setState(
+            currentState.copy(
+                error = null,
+                errorType = null,
+                isRetryable = false
+            )
+        )
     }
 
     private fun subscribeToNotifications(serviceUuid: UUID, charUuid: UUID) {
@@ -44,6 +65,7 @@ class NotificationViewModel(
                 currentState.copy(
                     isSubscribed = true,
                     error = null,
+                    errorType = null,
                     serviceUuid = serviceUuid,
                     characteristicUuid = charUuid
                 )
@@ -67,7 +89,13 @@ class NotificationViewModel(
                                 )
                             }
                             is CharacteristicReadResult.Failure -> {
-                                setState(currentState.copy(error = result.error))
+                                setState(
+                                    currentState.copy(
+                                        error = result.error,
+                                        errorType = "NotificationStreamError",
+                                        isRetryable = true
+                                    )
+                                )
                             }
                         }
                     }
@@ -75,8 +103,10 @@ class NotificationViewModel(
             } catch (e: Exception) {
                 setState(
                     currentState.copy(
-                        error = e.message ?: "Unknown error",
-                        isSubscribed = false
+                        error = e.message ?: "Unknown error receiving notifications",
+                        isSubscribed = false,
+                        errorType = "NotificationStreamError",
+                        isRetryable = true
                     )
                 )
             }

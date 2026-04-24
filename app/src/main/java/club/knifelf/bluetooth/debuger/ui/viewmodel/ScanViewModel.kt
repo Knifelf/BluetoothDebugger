@@ -51,9 +51,23 @@ class ScanViewModel : ViewModel() {
         }
     }
 
-    fun setError(error: String?) {
+    fun setError(error: String?, errorType: String? = null, isRetryable: Boolean = false) {
         viewModelScope.launch {
-            _state.value = _state.value.copy(error = error)
+            _state.value = _state.value.copy(
+                error = error,
+                errorType = errorType,
+                isRetryable = isRetryable
+            )
+        }
+    }
+    
+    fun clearError() {
+        viewModelScope.launch {
+            _state.value = _state.value.copy(
+                error = null,
+                errorType = null,
+                isRetryable = false
+            )
         }
     }
 }

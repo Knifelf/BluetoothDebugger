@@ -16,7 +16,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Divider
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -71,9 +71,58 @@ fun CharacteristicScreen(
 ) {
     val state by viewModel.state.collectAsState()
     val scope = rememberCoroutineScope()
+    val showErrorDialog = remember { mutableStateOf(false) }
     
     LaunchedEffect(serviceUuid, characteristicUuid) {
         // Initialize characteristic context
+    }
+    
+    LaunchedEffect(state.error) {
+        if (state.error != null) {
+            showErrorDialog.value = true
+        }
+    }
+    
+    // Show error dialog
+    if (showErrorDialog.value && state.error != null) {
+        val bleError = club.knifelf.bluetooth.debuger.ui.components.BleError(
+            type = when (state.errorType) {
+                "ReadFailed" -> club.knifelf.bluetooth.debuger.ui.components.ErrorType.ReadFailed
+                "WriteFailed" -> club.knifelf.bluetooth.debuger.ui.components.ErrorType.WriteFailed
+                else -> club.knifelf.bluetooth.debuger.ui.components.ErrorType.UnknownError
+            },
+            message = state.error!!,
+            recoveryAction = when (state.errorType) {
+                "ReadFailed" -> "Verify the characteristic supports read operations. Try moving closer to the device."
+                "WriteFailed" -> "Verify the characteristic supports write operations. Check the data format is valid."
+                else -> null
+            },
+            retryable = state.isRetryable
+        )
+        
+        club.knifelf.bluetooth.debuger.ui.components.ErrorDialog(
+            error = bleError,
+            onDismiss = {
+                showErrorDialog.value = false
+                scope.launch {
+                    viewModel.processIntent(Intent.ClearError)
+                }
+            },
+            onRetry = if (state.isRetryable && state.errorType == "ReadFailed") {
+                {
+                    scope.launch {
+                        viewModel.processIntent(Intent.ReadCharacteristic(characteristicUuid.toString()))
+                    }
+                }
+            } else if (state.isRetryable && state.errorType == "WriteFailed") {
+                {
+                    // Retry would need the value to be preserved, which we don't have
+                    // In a real implementation, you'd store the last write value
+                }
+            } else {
+                null
+            }
+        )
     }
     
     Scaffold(modifier = modifier.fillMaxSize()) { paddingValues ->
@@ -91,7 +140,7 @@ fun CharacteristicScreen(
                     .padding(spacingLg)
             )
             
-            Divider(modifier = Modifier.padding(vertical = spacingMd))
+            HorizontalDivider(modifier = Modifier.padding(vertical = spacingMd))
             
             ReadSection(
                 state = state,
@@ -107,7 +156,7 @@ fun CharacteristicScreen(
             )
             
             if (state.characteristic?.canWrite == true) {
-                Divider(modifier = Modifier.padding(vertical = spacingMd))
+                HorizontalDivider(modifier = Modifier.padding(vertical = spacingMd))
                 
                 WriteSection(
                     state = state,
@@ -129,7 +178,7 @@ fun CharacteristicScreen(
             }
             
             if (state.characteristic?.canNotify == true) {
-                Divider(modifier = Modifier.padding(vertical = spacingMd))
+                HorizontalDivider(modifier = Modifier.padding(vertical = spacingMd))
                 
                 NotificationSection(
                     state = state,
@@ -152,7 +201,7 @@ fun CharacteristicScreen(
                 )
             }
             
-            Divider(modifier = Modifier.padding(vertical = spacingMd))
+            HorizontalDivider(modifier = Modifier.padding(vertical = spacingMd))
             
             FormatSelector(
                 selectedFormat = state.selectedFormat,
@@ -166,15 +215,6 @@ fun CharacteristicScreen(
                     .padding(horizontal = spacingLg)
                     .padding(vertical = spacingMd)
             )
-            
-            if (state.error != null) {
-                ErrorDisplay(
-                    error = state.error ?: "",
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(spacingLg)
-                )
-            }
         }
     }
 }
@@ -586,18 +626,13 @@ private fun ErrorDisplay(
     error: String,
     modifier: Modifier = Modifier
 ) {
-    Box(
+    club.knifelf.bluetooth.debuger.ui.components.ErrorBanner(
+        error = club.knifelf.bluetooth.debuger.ui.components.BleError(
+            type = club.knifelf.bluetooth.debuger.ui.components.ErrorType.UnknownError,
+            message = error,
+            retryable = false
+        ),
+        onDismiss = {},
         modifier = modifier
-            .background(
-                color = MaterialTheme.colorScheme.errorContainer,
-                shape = MaterialTheme.shapes.small
-            )
-            .padding(spacingMd)
-    ) {
-        Text(
-            text = error,
-            style = BleTypography.bodySmall,
-            color = MaterialTheme.colorScheme.onErrorContainer
-        )
-    }
+    )
 }

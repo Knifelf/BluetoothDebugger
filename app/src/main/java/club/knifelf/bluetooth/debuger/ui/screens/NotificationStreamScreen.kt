@@ -39,6 +39,8 @@ fun NotificationStreamScreen(
     val vm = viewModel ?: (notificationStreamUseCase?.let { NotificationViewModel(it) }
         ?: return)
     val state by vm.state.collectAsState()
+    val showErrorDialog = remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
 
     LaunchedEffect(serviceUuid, characteristicUuid) {
         if (serviceUuid != null && characteristicUuid != null) {
@@ -46,6 +48,41 @@ fun NotificationStreamScreen(
                 Intent.SubscribeToNotifications(serviceUuid, characteristicUuid)
             )
         }
+    }
+
+    LaunchedEffect(state.error) {
+        if (state.error != null) {
+            showErrorDialog.value = true
+        }
+    }
+
+    // Show error dialog
+    if (showErrorDialog.value && state.error != null) {
+        val bleError = club.knifelf.bluetooth.debuger.ui.components.BleError(
+            type = club.knifelf.bluetooth.debuger.ui.components.ErrorType.UnknownError,
+            message = state.error!!,
+            recoveryAction = "Check device connection and notification configuration. Try subscribing again.",
+            retryable = state.isRetryable
+        )
+        
+        club.knifelf.bluetooth.debuger.ui.components.ErrorDialog(
+            error = bleError,
+            onDismiss = {
+                showErrorDialog.value = false
+                scope.launch {
+                    vm.processIntent(Intent.ClearError)
+                }
+            },
+            onRetry = if (state.isRetryable && serviceUuid != null && characteristicUuid != null) {
+                {
+                    scope.launch {
+                        vm.processIntent(Intent.SubscribeToNotifications(serviceUuid, characteristicUuid))
+                    }
+                }
+            } else {
+                null
+            }
+        )
     }
 
     Column(
@@ -79,10 +116,6 @@ fun NotificationStreamScreen(
                 }
             }
         )
-
-        if (state.error != null) {
-            ErrorBanner(message = state.error!!)
-        }
 
         NotificationList(
             notifications = state.notifications,
@@ -196,19 +229,15 @@ private fun NotificationStreamHeader(
 
 @Composable
 private fun ErrorBanner(message: String, modifier: Modifier = Modifier) {
-    Surface(
+    club.knifelf.bluetooth.debuger.ui.components.ErrorBanner(
+        error = club.knifelf.bluetooth.debuger.ui.components.BleError(
+            type = club.knifelf.bluetooth.debuger.ui.components.ErrorType.UnknownError,
+            message = message,
+            retryable = false
+        ),
+        onDismiss = {},
         modifier = modifier
-            .fillMaxWidth()
-            .background(BleColors.Error.copy(alpha = 0.1f)),
-        color = BleColors.Error.copy(alpha = 0.1f)
-    ) {
-        Text(
-            text = message,
-            style = BleTypography.bodySmall,
-            color = BleColors.Error,
-            modifier = Modifier.padding(BleDimensions.Spacing.MD)
-        )
-    }
+    )
 }
 
 @Composable

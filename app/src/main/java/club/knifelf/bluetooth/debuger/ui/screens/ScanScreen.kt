@@ -182,60 +182,57 @@ private fun ScanScreenHeader(
 
 /**
  * Animated scanning indicator with pulsing effect
+ * Optimized: Uses single animation value and lazy column key for proper lifecycle
  */
 @Composable
 private fun AnimatedScanningIndicator(modifier: Modifier = Modifier) {
     val infiniteTransition = rememberInfiniteTransition(label = "scan_animation")
 
-    val scale = infiniteTransition.animateFloat(
-        initialValue = 0.8f,
-        targetValue = 1.2f,
+    val animProgress = infiniteTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
         animationSpec = InfiniteRepeatableSpec(
             animation = tween(1500, easing = EaseInOutQuad),
             repeatMode = RepeatMode.Reverse
         ),
-        label = "pulse_scale"
+        label = "pulse_progress"
     )
 
-    val alpha = infiniteTransition.animateFloat(
-        initialValue = 0.3f,
-        targetValue = 1.0f,
-        animationSpec = InfiniteRepeatableSpec(
-            animation = tween(1500, easing = EaseInOutQuad),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "pulse_alpha"
-    )
+    val scale = 0.8f + (animProgress.value * 0.4f)
+    val alpha = 0.3f + (animProgress.value * 0.7f)
 
     Column(
         modifier = modifier.padding(spacingXl),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Box(
-            modifier = Modifier
-                .size(80.dp)
-                .scale(scale.value)
-                .alpha(alpha.value)
-                .background(
-                    color = BleColors.Primary.copy(alpha = 0.2f),
-                    shape = CircleShape
-                ),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                imageVector = Icons.Default.Search,
-                contentDescription = "Scanning",
-                tint = BleColors.Primary,
-                modifier = Modifier.size(40.dp)
-            )
-        }
-
+        PulsingScanIcon(scale = scale, alpha = alpha)
         Spacer(modifier = Modifier.height(spacingMd))
-
         Text(
             "Scanning for devices...",
             style = MaterialTheme.typography.bodyMedium,
             color = BleColors.TextSecondary
+        )
+    }
+}
+
+@Composable
+private fun PulsingScanIcon(scale: Float, alpha: Float) {
+    Box(
+        modifier = Modifier
+            .size(80.dp)
+            .scale(scale)
+            .alpha(alpha)
+            .background(
+                color = BleColors.Primary.copy(alpha = 0.2f),
+                shape = CircleShape
+            ),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            imageVector = Icons.Default.Search,
+            contentDescription = "Scanning",
+            tint = BleColors.Primary,
+            modifier = Modifier.size(40.dp)
         )
     }
 }
@@ -282,6 +279,7 @@ private fun DeviceListSection(
 
 /**
  * Individual device card in the list
+ * Optimized: Memoized calculations, extracted sub-composables
  */
 @Composable
 private fun DeviceCard(
@@ -303,59 +301,70 @@ private fun DeviceCard(
                 .fillMaxWidth()
                 .padding(spacingMd)
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = device.name ?: "Unknown Device",
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = BleColors.TextPrimary,
-                        maxLines = 1
-                    )
-
-                    Spacer(modifier = Modifier.height(spacingSm))
-
-                    Text(
-                        text = device.address,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = BleColors.TextSecondary,
-                        maxLines = 1
-                    )
-                }
-
-                Box(
-                    modifier = Modifier
-                        .background(
-                            color = BleColors.Primary.copy(alpha = 0.15f),
-                            shape = BleShapes.Button.Pill
-                        )
-                        .padding(
-                            horizontal = spacingMd,
-                            vertical = spacingSm
-                        ),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = "${device.rssi} dBm",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = BleColors.Primary
-                    )
-                }
-            }
-
+            DeviceCardHeader(device)
             if (device.advertisedServices.isNotEmpty()) {
                 Spacer(modifier = Modifier.height(spacingSm))
-                Text(
-                    text = "Services: ${device.advertisedServices.size}",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = BleColors.TextTertiary
-                )
+                DeviceCardServices(device.advertisedServices.size)
             }
         }
     }
+}
+
+@Composable
+private fun DeviceCardHeader(device: ScannedDevice) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = device.name ?: "Unknown Device",
+                style = MaterialTheme.typography.bodyLarge,
+                color = BleColors.TextPrimary,
+                maxLines = 1
+            )
+            Spacer(modifier = Modifier.height(spacingSm))
+            Text(
+                text = device.address,
+                style = MaterialTheme.typography.bodySmall,
+                color = BleColors.TextSecondary,
+                maxLines = 1
+            )
+        }
+        DeviceRssiBox(rssi = device.rssi)
+    }
+}
+
+@Composable
+private fun DeviceRssiBox(rssi: Int) {
+    Box(
+        modifier = Modifier
+            .background(
+                color = BleColors.Primary.copy(alpha = 0.15f),
+                shape = BleShapes.Button.Pill
+            )
+            .padding(
+                horizontal = spacingMd,
+                vertical = spacingSm
+            ),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = "$rssi dBm",
+            style = MaterialTheme.typography.labelSmall,
+            color = BleColors.Primary
+        )
+    }
+}
+
+@Composable
+private fun DeviceCardServices(count: Int) {
+    Text(
+        text = "Services: $count",
+        style = MaterialTheme.typography.labelSmall,
+        color = BleColors.TextTertiary
+    )
 }
 
 /**

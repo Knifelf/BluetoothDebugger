@@ -53,6 +53,7 @@ class KableBleScanner(
     private val advertisementsFlow = _advertisements.asSharedFlow()
 
     @Suppress("UNCHECKED_CAST")
+    @OptIn(kotlinx.coroutines.FlowPreview::class)
     override fun advertisements(): Flow<AdvertisementData> =
         advertisementsFlow
             .debounce(SCAN_DEBOUNCE_MS)

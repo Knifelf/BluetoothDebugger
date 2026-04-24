@@ -27,13 +27,34 @@ class CharacteristicViewModel : MviViewModel<CharacteristicState, Effect>() {
             is Intent.SubscribeToNotifications -> subscribeToNotifications(intent.serviceUuid, intent.charUuid)
             Intent.UnsubscribeFromNotifications -> unsubscribeFromNotifications()
             is Intent.SetNotificationFormat -> updateFormat(intent.format)
+            is Intent.SetError -> setError(intent.error, intent.retryable)
+            Intent.ClearError -> clearError()
             else -> {}
+        }
+    }
+
+    private fun setError(error: String, retryable: Boolean) {
+        updateState {
+            it.copy(
+                error = error,
+                isRetryable = retryable
+            )
+        }
+    }
+
+    private fun clearError() {
+        updateState {
+            it.copy(
+                error = null,
+                errorType = null,
+                isRetryable = false
+            )
         }
     }
 
     private fun readCharacteristic(uuid: String) {
         viewModelScope.launch {
-            updateState { it.copy(isReading = true, error = null) }
+            updateState { it.copy(isReading = true, error = null, errorType = null) }
             
             try {
                 val mockValue = "00 01 02 03 04"
@@ -50,7 +71,9 @@ class CharacteristicViewModel : MviViewModel<CharacteristicState, Effect>() {
                 updateState {
                     it.copy(
                         isReading = false,
-                        error = "Failed to read characteristic: ${e.message}"
+                        error = "Failed to read characteristic: ${e.message}",
+                        errorType = "ReadFailed",
+                        isRetryable = true
                     )
                 }
             }
@@ -59,7 +82,7 @@ class CharacteristicViewModel : MviViewModel<CharacteristicState, Effect>() {
 
     private fun writeCharacteristic(uuid: String, value: ByteArray) {
         viewModelScope.launch {
-            updateState { it.copy(isWriting = true, error = null) }
+            updateState { it.copy(isWriting = true, error = null, errorType = null) }
             
             try {
                 val mockValue = value.joinToString(" ") { "%02x".format(it) }
@@ -74,7 +97,9 @@ class CharacteristicViewModel : MviViewModel<CharacteristicState, Effect>() {
                 updateState {
                     it.copy(
                         isWriting = false,
-                        error = "Failed to write characteristic: ${e.message}"
+                        error = "Failed to write characteristic: ${e.message}",
+                        errorType = "WriteFailed",
+                        isRetryable = true
                     )
                 }
             }
@@ -87,7 +112,8 @@ class CharacteristicViewModel : MviViewModel<CharacteristicState, Effect>() {
                 isSubscribed = true,
                 characteristicUuid = charUuid,
                 serviceUuid = serviceUuid,
-                error = null
+                error = null,
+                errorType = null
             )
         }
     }
