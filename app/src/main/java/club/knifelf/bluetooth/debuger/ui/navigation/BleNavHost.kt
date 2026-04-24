@@ -15,7 +15,6 @@ import club.knifelf.bluetooth.debuger.ui.screens.NotificationStreamScreen
 import club.knifelf.bluetooth.debuger.ui.screens.ScanScreen
 import club.knifelf.bluetooth.debuger.ui.screens.ServiceExplorerScreen
 import club.knifelf.bluetooth.debuger.ui.viewmodel.CharacteristicViewModel
-import club.knifelf.bluetooth.debuger.ui.viewmodel.LogsViewModel
 import club.knifelf.bluetooth.debuger.ui.viewmodel.NotificationViewModel
 import club.knifelf.bluetooth.debuger.ui.viewmodel.ScanViewModel
 import java.util.UUID
@@ -31,7 +30,6 @@ fun BleNavHost(
 ) {
     // Shared ViewModels
     val scanViewModel: ScanViewModel = viewModel()
-    val logsViewModel: LogsViewModel = viewModel()
 
     NavHost(
         navController = navController,
@@ -151,7 +149,6 @@ fun BleNavHost(
         // Logs Screen
         composable(BleRoute.Logs.route) {
             LogsScreen(
-                viewModel = logsViewModel,
                 onNavigateBack = {
                     navController.popBackStack()
                 }
