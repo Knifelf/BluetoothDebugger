@@ -20,7 +20,11 @@ import androidx.compose.ui.unit.dp
  * to explore their characteristics.
  */
 @Composable
-fun ServiceExplorerScreen() {
+fun ServiceExplorerScreen(
+    deviceAddress: String = "",
+    onNavigateToCharacteristic: (String, String) -> Unit = { _, _ -> },
+    onNavigateBack: () -> Unit = {}
+) {
     Scaffold(modifier = Modifier.fillMaxSize()) { paddingValues ->
         Column(
             modifier = Modifier
@@ -61,7 +65,7 @@ fun ServiceExplorerScreen() {
             }
             
             Button(
-                onClick = { /* TODO: Navigate back */ },
+                onClick = onNavigateBack,
                 modifier = Modifier
                     .align(Alignment.CenterHorizontally)
                     .padding(top = 16.dp)

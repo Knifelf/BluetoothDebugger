@@ -33,6 +33,7 @@ fun NotificationStreamScreen(
     serviceUuid: UUID? = null,
     characteristicUuid: UUID? = null,
     characteristicName: String = "",
+    onNavigateBack: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val vm = viewModel ?: (notificationStreamUseCase?.let { NotificationViewModel(it) }
@@ -124,7 +125,7 @@ private fun NotificationStreamHeader(
         modifier = modifier
             .fillMaxWidth()
             .background(BleColors.BgSecondary)
-            .padding(DimensionValues.spacingLg)
+            .padding(BleDimensions.Spacing.LG)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -159,8 +160,8 @@ private fun NotificationStreamHeader(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = DimensionValues.spacingMd),
-            horizontalArrangement = Arrangement.spacedBy(DimensionValues.spacingMd)
+                .padding(top = BleDimensions.Spacing.MD),
+            horizontalArrangement = Arrangement.spacedBy(BleDimensions.Spacing.MD)
         ) {
             Button(
                 onClick = if (isPaused) onResume else onPause,
@@ -205,7 +206,7 @@ private fun ErrorBanner(message: String, modifier: Modifier = Modifier) {
             text = message,
             style = BleTypography.bodySmall,
             color = BleColors.Error,
-            modifier = Modifier.padding(DimensionValues.spacingMd)
+            modifier = Modifier.padding(BleDimensions.Spacing.MD)
         )
     }
 }
@@ -220,7 +221,7 @@ private fun NotificationList(
         Box(
             modifier = modifier
                 .fillMaxWidth()
-                .padding(DimensionValues.spacingLg),
+                .padding(BleDimensions.Spacing.LG),
             contentAlignment = Alignment.Center
         ) {
             Text(
@@ -233,9 +234,9 @@ private fun NotificationList(
         LazyColumn(
             modifier = modifier
                 .fillMaxWidth()
-                .padding(DimensionValues.spacingMd),
+                .padding(BleDimensions.Spacing.MD),
             reverseLayout = true,
-            verticalArrangement = Arrangement.spacedBy(DimensionValues.spacingSm)
+            verticalArrangement = Arrangement.spacedBy(BleDimensions.Spacing.SM)
         ) {
             items(
                 items = notifications,
@@ -291,7 +292,7 @@ private fun NotificationItemCard(
         shape = BleShapes.CardDefault
     ) {
         Column(
-            modifier = Modifier.padding(DimensionValues.spacingMd)
+            modifier = Modifier.padding(BleDimensions.Spacing.MD)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -315,7 +316,7 @@ private fun NotificationItemCard(
                 style = BleTypography.bodyMonospace,
                 color = BleColors.Primary,
                 modifier = Modifier
-                    .padding(top = DimensionValues.spacingSm)
+                    .padding(top = BleDimensions.Spacing.SM)
                     .fillMaxWidth(),
                 maxLines = 5,
                 overflow = TextOverflow.Ellipsis
@@ -334,8 +335,8 @@ private fun NotificationFormatSelector(
         modifier = modifier
             .fillMaxWidth()
             .background(BleColors.BgSecondary)
-            .padding(DimensionValues.spacingMd),
-        horizontalArrangement = Arrangement.spacedBy(DimensionValues.spacingSm)
+            .padding(BleDimensions.Spacing.MD),
+        horizontalArrangement = Arrangement.spacedBy(BleDimensions.Spacing.SM)
     ) {
         DataFormat.entries.forEach { format ->
             FilterChip(

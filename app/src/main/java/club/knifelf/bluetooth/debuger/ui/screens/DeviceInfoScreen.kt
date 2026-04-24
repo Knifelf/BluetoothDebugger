@@ -17,7 +17,11 @@ import androidx.compose.ui.unit.dp
  * Shows device properties, connection status, and provides options to connect or disconnect.
  */
 @Composable
-fun DeviceInfoScreen() {
+fun DeviceInfoScreen(
+    onNavigateToServices: () -> Unit = {},
+    onNavigateToLogs: () -> Unit = {},
+    onNavigateBack: () -> Unit = {}
+) {
     Scaffold(modifier = Modifier.fillMaxSize()) { paddingValues ->
         Column(
             modifier = Modifier
@@ -65,9 +69,23 @@ fun DeviceInfoScreen() {
             }
             
             Button(
-                onClick = { /* TODO: Navigate to services */ }
+                onClick = onNavigateToServices,
+                modifier = Modifier.padding(bottom = 8.dp)
             ) {
                 Text("Explore Services")
+            }
+            
+            Button(
+                onClick = onNavigateToLogs,
+                modifier = Modifier.padding(bottom = 8.dp)
+            ) {
+                Text("View Logs")
+            }
+            
+            Button(
+                onClick = onNavigateBack
+            ) {
+                Text("Back")
             }
         }
     }

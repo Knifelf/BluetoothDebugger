@@ -65,6 +65,8 @@ fun CharacteristicScreen(
     viewModel: CharacteristicViewModel = remember { CharacteristicViewModel() },
     serviceUuid: UUID = UUID.randomUUID(),
     characteristicUuid: UUID = UUID.randomUUID(),
+    onNavigateToNotifications: () -> Unit = {},
+    onNavigateBack: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val state by viewModel.state.collectAsState()

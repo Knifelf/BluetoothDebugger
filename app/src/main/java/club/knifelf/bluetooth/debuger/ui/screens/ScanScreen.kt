@@ -403,9 +403,9 @@ private fun ScanScreenWithDevicesPreview() {
     val devicesState = ScanState(
         isScanning = false,
         discoveredDevices = listOf(
-            ScannedDevice("AA:BB:CC:DD:EE:01", "Device 1", -45, emptyList()),
-            ScannedDevice("AA:BB:CC:DD:EE:02", "Device 2", -67, listOf("180D")),
-            ScannedDevice("AA:BB:CC:DD:EE:03", null, -78, listOf("180D", "180A")),
+            ScannedDevice("AA:BB:CC:DD:EE:01", "Device 1", -45, null, emptyList()),
+            ScannedDevice("AA:BB:CC:DD:EE:02", "Device 2", -67, null, listOf("180D")),
+            ScannedDevice("AA:BB:CC:DD:EE:03", null, -78, null, listOf("180D", "180A")),
         ),
         error = null
     )
@@ -424,8 +424,8 @@ private fun ScanScreenScanningPreview() {
     val scanningState = ScanState(
         isScanning = true,
         discoveredDevices = listOf(
-            ScannedDevice("AA:BB:CC:DD:EE:01", "Device 1", -45, emptyList()),
-            ScannedDevice("AA:BB:CC:DD:EE:02", "Device 2", -67, listOf("180D")),
+            ScannedDevice("AA:BB:CC:DD:EE:01", "Device 1", -45, null, emptyList()),
+            ScannedDevice("AA:BB:CC:DD:EE:02", "Device 2", -67, null, listOf("180D")),
         ),
         error = null
     )
